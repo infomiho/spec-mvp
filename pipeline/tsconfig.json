@@ -1,0 +1,18 @@
+// Separate TS config for the pipeline script. Mirrors how real Wasp keeps
+// the wasp-config package's tsconfig outside the user's project (under
+// node_modules/wasp-config in production). The user-facing tsconfigs at the
+// MVP root stay pristine matches of the ts-minimal starter.
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["extract-execute.ts", "../wasp-config/index.ts"]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "spec-mvp",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "analyze": "node pipeline/extract-execute.ts main.wasp.ts",
+    "clean": "rm -rf output tsconfig.wasp.tsbuildinfo tsconfig.src.tsbuildinfo .wasp",
+    "typecheck:pipeline": "tsc -p pipeline/tsconfig.json --noEmit",
+    "typecheck:user": "tsc --build",
+    "test": "npm run clean && npm run analyze"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "@types/react": "^19.2.14",
+    "typescript": "^5.8.3",
+    "vite": "^8.0.10"
+  },
+  "dependencies": {
+    "@types/react-dom": "^19.2.3",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5"
+  }
+}

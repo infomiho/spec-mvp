@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Analyze Pipeline</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f4f0e6;
+        --ink: #17140f;
+        --muted: #655f53;
+        --line: #2f2a22;
+        --wash: #e6decd;
+        --panel: #fffaf0;
+        --panel-strong: #efe4cf;
+        --accent: #0e6f67;
+        --accent-2: #a43d2a;
+        --accent-3: #6f5a13;
+        --code: #201b15;
+        --code-bg: #e9dfcc;
+        --shadow: 0 22px 55px rgba(47, 42, 34, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background:
+          linear-gradient(90deg, rgba(23, 20, 15, 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
+          linear-gradient(0deg, rgba(23, 20, 15, 0.035) 1px, transparent 1px) 0 0 / 28px 28px,
+          var(--paper);
+        color: var(--ink);
+        font-family: "Avenir Next", "Trebuchet MS", Verdana, sans-serif;
+        line-height: 1.5;
+      }
+
+      main {
+        width: min(1180px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 36px 0 64px;
+      }
+
+      .mast {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+        gap: 24px;
+        align-items: end;
+        border-bottom: 3px solid var(--line);
+        padding-bottom: 24px;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        max-width: 760px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(42px, 7vw, 86px);
+        line-height: 0.92;
+        letter-spacing: 0;
+      }
+
+      .dek {
+        margin-top: 18px;
+        max-width: 760px;
+        color: var(--muted);
+        font-size: 18px;
+      }
+
+      .status-card {
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+      }
+
+      .status-card h2 {
+        font-size: 14px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .status-card dl {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 10px 14px;
+        margin: 16px 0 0;
+      }
+
+      .status-card dt {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .status-card dd {
+        margin: 0;
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 13px;
+      }
+
+      code,
+      .mono {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+
+      code {
+        background: var(--code-bg);
+        border: 1px solid rgba(47, 42, 34, 0.18);
+        border-radius: 4px;
+        color: var(--code);
+        padding: 0.12em 0.32em;
+      }
+
+      .section {
+        margin-top: 36px;
+      }
+
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        align-items: baseline;
+        margin-bottom: 18px;
+      }
+
+      .section-head h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 30px;
+        letter-spacing: 0;
+      }
+
+      .section-head p {
+        max-width: 520px;
+        color: var(--muted);
+      }
+
+      .rail {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        border: 2px solid var(--line);
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+
+      .node {
+        min-height: 180px;
+        position: relative;
+        padding: 16px 15px 18px;
+        border-right: 2px solid var(--line);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent);
+      }
+
+      .node:last-child {
+        border-right: 0;
+      }
+
+      .node::after {
+        content: "->";
+        position: absolute;
+        right: -17px;
+        top: 50%;
+        z-index: 2;
+        width: 32px;
+        height: 32px;
+        margin-top: -16px;
+        display: grid;
+        place-items: center;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper);
+        color: var(--accent-2);
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 14px;
+        font-weight: 800;
+      }
+
+      .node:last-child::after {
+        display: none;
+      }
+
+      .node .num {
+        display: inline-grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel-strong);
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 700;
+      }
+
+      .node h3 {
+        margin-top: 18px;
+        font-size: 18px;
+        line-height: 1.12;
+      }
+
+      .node p {
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .node strong {
+        color: var(--ink);
+      }
+
+      .trace {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+
+      .trace-card {
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .trace-card h3 {
+        border-bottom: 2px solid var(--line);
+        background: var(--panel-strong);
+        padding: 12px 14px;
+        font-size: 15px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      pre {
+        margin: 0;
+        overflow-x: auto;
+        padding: 16px;
+        background: #1f1a14;
+        color: #f5e8cc;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      pre .dim {
+        color: #ad9d80;
+      }
+
+      pre .hot {
+        color: #7ee0ce;
+      }
+
+      pre .warm {
+        color: #ffb080;
+      }
+
+      .phase-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .phase {
+        display: grid;
+        grid-template-columns: 74px 1fr;
+        gap: 16px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        padding: 18px;
+      }
+
+      .badge {
+        width: 58px;
+        height: 58px;
+        display: grid;
+        place-items: center;
+        border: 2px solid var(--line);
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fffaf0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 26px;
+        font-weight: 700;
+      }
+
+      .phase:nth-child(3n + 2) .badge {
+        background: var(--accent-2);
+      }
+
+      .phase:nth-child(3n) .badge {
+        background: var(--accent-3);
+      }
+
+      .phase h3 {
+        font-size: 20px;
+        line-height: 1.2;
+      }
+
+      .phase p {
+        margin-top: 9px;
+        color: var(--muted);
+      }
+
+      .phase ul {
+        margin: 14px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .phase li {
+        position: relative;
+        margin-top: 9px;
+        padding-left: 18px;
+      }
+
+      .phase li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.7em;
+        width: 8px;
+        height: 2px;
+        background: var(--accent-2);
+      }
+
+      .invariant {
+        display: grid;
+        grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      .callout {
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: #dfe9df;
+        box-shadow: var(--shadow);
+        padding: 20px;
+      }
+
+      .callout h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 28px;
+      }
+
+      .callout p {
+        margin-top: 12px;
+      }
+
+      .mapping {
+        display: grid;
+        grid-template-columns: 1fr 68px 1fr;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .map-box {
+        min-height: 150px;
+        border: 2px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        padding: 18px;
+      }
+
+      .map-box h3 {
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .map-box p {
+        margin-top: 12px;
+        color: var(--muted);
+      }
+
+      .map-arrow {
+        height: 68px;
+        display: grid;
+        place-items: center;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel-strong);
+        color: var(--accent-2);
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-weight: 900;
+      }
+
+      .footer-note {
+        margin-top: 34px;
+        color: var(--muted);
+        font-size: 14px;
+        border-top: 2px solid var(--line);
+        padding-top: 16px;
+      }
+
+      @media (max-width: 960px) {
+        .mast,
+        .trace,
+        .phase-grid,
+        .invariant {
+          grid-template-columns: 1fr;
+        }
+
+        .rail {
+          grid-template-columns: 1fr;
+        }
+
+        .node {
+          min-height: 0;
+          border-right: 0;
+          border-bottom: 2px solid var(--line);
+        }
+
+        .node:last-child {
+          border-bottom: 0;
+        }
+
+        .node::after {
+          content: "v";
+          right: 20px;
+          top: auto;
+          bottom: -17px;
+          margin-top: 0;
+        }
+      }
+
+      @media (max-width: 640px) {
+        main {
+          width: min(100% - 20px, 1180px);
+          padding-top: 22px;
+        }
+
+        h1 {
+          font-size: 42px;
+        }
+
+        .section-head {
+          display: block;
+        }
+
+        .section-head p {
+          margin-top: 8px;
+        }
+
+        .phase {
+          grid-template-columns: 1fr;
+        }
+
+        .mapping {
+          grid-template-columns: 1fr;
+        }
+
+        .map-arrow {
+          width: 68px;
+          justify-self: center;
+          transform: rotate(90deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="mast">
+        <div>
+          <h1>Analyze Pipeline</h1>
+          <p class="dek">
+            A first-principles map of how <code>pipeline/analyze.ts</code>
+            turns an author-written Wasp TS spec into structured declarations
+            and a rewritten source file.
+          </p>
+        </div>
+        <aside class="status-card" aria-label="Pipeline facts">
+          <h2>Current Contract</h2>
+          <dl>
+            <dt>Input</dt>
+            <dd>main.wasp.ts</dd>
+            <dt>Author imports</dt>
+            <dd>./src/*</dd>
+            <dt>Descriptor paths</dt>
+            <dd>@src/*</dd>
+            <dt>Outputs</dt>
+            <dd>decls.json + rewritten.ts</dd>
+          </dl>
+        </aside>
+      </header>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Whole Flow</h2>
+          <p>
+            The analyzer never needs to run user code. It only needs enough
+            TypeScript information to identify which imported values sit in
+            Wasp external-import positions.
+          </p>
+        </div>
+        <div class="rail" aria-label="Analyze pipeline phases">
+          <article class="node">
+            <span class="num">0</span>
+            <h3>Read Source</h3>
+            <p>Take the CLI path, resolve it, and read the raw text of <strong>main.wasp.ts</strong>.</p>
+          </article>
+          <article class="node">
+            <span class="num">1</span>
+            <h3>Pre-Scan Imports</h3>
+            <p>Parse text into a lightweight AST and collect <strong>./src/*</strong> import shapes.</p>
+          </article>
+          <article class="node">
+            <span class="num">2</span>
+            <h3>Build Stubbed Program</h3>
+            <p>Create a TypeScript program whose host replaces <strong>./src/*</strong> with virtual modules.</p>
+          </article>
+          <article class="node">
+            <span class="num">3</span>
+            <h3>Find ExtImport</h3>
+            <p>Ask the type checker for the actual <strong>ExtImport</strong> type exported by the mock Wasp API.</p>
+          </article>
+          <article class="node">
+            <span class="num">4</span>
+            <h3>Extract Decls</h3>
+            <p>Walk <strong>app.page/query/action</strong> calls and lower references by contextual type.</p>
+          </article>
+          <article class="node">
+            <span class="num">5</span>
+            <h3>Rewrite + Write</h3>
+            <p>Replace references with descriptor objects, remove dead imports, then write both outputs.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Example Trace</h2>
+          <p>
+            This is the central transformation: ordinary TypeScript import use
+            becomes inert Wasp metadata.
+          </p>
+        </div>
+        <div class="trace">
+          <article class="trace-card">
+            <h3>Input Spec</h3>
+            <pre><span class="dim">import</span> MainPage <span class="dim">from</span> <span class="hot">"./src/MainPage"</span>;
+<span class="dim">import</span> { archive <span class="dim">as</span> archiveTask } <span class="dim">from</span> <span class="hot">"./src/operations"</span>;
+
+app.page(<span class="warm">"MainPage"</span>, { component: MainPage });
+app.action(<span class="warm">"archiveTask"</span>, { fn: archiveTask });</pre>
+          </article>
+          <article class="trace-card">
+            <h3>Lowered Output</h3>
+            <pre>app.page(<span class="warm">"MainPage"</span>, {
+  component: {
+    importDefault: <span class="warm">"MainPage"</span>,
+    from: <span class="hot">"@src/MainPage"</span>
+  }
+});
+
+app.action(<span class="warm">"archiveTask"</span>, {
+  fn: {
+    import: <span class="warm">"archive"</span>,
+    alias: <span class="warm">"archiveTask"</span>,
+    from: <span class="hot">"@src/operations"</span>
+  }
+});</pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Phases From First Principles</h2>
+          <p>
+            Each phase exists because TypeScript source has two different
+            meanings: syntax tells us what text exists, types tell us what role
+            that text plays.
+          </p>
+        </div>
+        <div class="phase-grid">
+          <article class="phase">
+            <div class="badge">0</div>
+            <div>
+              <h3>Read The Entry File</h3>
+              <p>
+                Before analysis, there is only a filename from the command line.
+                The script resolves that path and reads the source text.
+              </p>
+              <ul>
+                <li><code>process.argv[2]</code> names the spec file.</li>
+                <li><code>readFileSync</code> gives the exact text to analyze.</li>
+                <li>The output folder is later derived from this same path.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="phase">
+            <div class="badge">1</div>
+            <div>
+              <h3>Pre-Scan <code>./src/*</code> Imports</h3>
+              <p>
+                TypeScript will reject named imports unless the imported module
+                actually declares those names. The analyzer therefore performs a
+                cheap syntax-only scan before building the real program.
+              </p>
+              <ul>
+                <li>Default imports mark <code>hasDefault</code>.</li>
+                <li>Named imports add the original exported name.</li>
+                <li>Namespace imports are followed through property access, like <code>ops.logout</code>.</li>
+                <li>Paths normalize from <code>./src/X</code> to descriptor path <code>@src/X</code>.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="phase">
+            <div class="badge">2</div>
+            <div>
+              <h3>Create A Stubbed TypeScript Program</h3>
+              <p>
+                A TypeScript program gives the analyzer a parser, resolver,
+                symbol table, and type checker. The custom host makes sure
+                user source is not loaded during spec analysis.
+              </p>
+              <ul>
+                <li><code>resolveModuleNameLiterals</code> intercepts <code>./src/*</code>.</li>
+                <li>Each intercepted module resolves to <code>/__src_stubs__/...</code>.</li>
+                <li>The stub exports exactly the names discovered in phase 1, typed as <code>any</code>.</li>
+                <li>Other imports, such as <code>./wasp-config/index.js</code>, resolve normally.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="phase">
+            <div class="badge">3</div>
+            <div>
+              <h3>Locate The <code>ExtImport</code> Type</h3>
+              <p>
+                The analyzer should not hard-code every Wasp config property
+                that accepts an external import. Instead, it finds the public
+                type that marks those positions.
+              </p>
+              <ul>
+                <li>It scans program source files under <code>wasp-config</code>.</li>
+                <li>It finds the <code>type ExtImport = ...</code> alias.</li>
+                <li>It asks the checker for the semantic type at that alias.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="phase">
+            <div class="badge">4</div>
+            <div>
+              <h3>Walk Wasp Declarations</h3>
+              <p>
+                The analyzer now has syntax and types. It walks expression
+                statements looking for the small MVP declaration surface:
+                <code>app.page</code>, <code>app.query</code>, and <code>app.action</code>.
+              </p>
+              <ul>
+                <li>The first argument becomes the declaration name.</li>
+                <li>The second argument must be an object literal config.</li>
+                <li>Config properties are recursively inspected.</li>
+                <li>For each initializer, <code>getContextualType</code> answers whether this is an <code>ExtImport</code> position.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="phase">
+            <div class="badge">5</div>
+            <div>
+              <h3>Build Descriptors From Bindings</h3>
+              <p>
+                Once a reference is known to sit in an <code>ExtImport</code>
+                position, the analyzer looks backward to the import declaration
+                that created that binding.
+              </p>
+              <ul>
+                <li>Default import becomes <code>{ importDefault, from }</code>.</li>
+                <li>Named import becomes <code>{ import, from }</code>.</li>
+                <li>Aliased import also records <code>alias</code>.</li>
+                <li>Namespace access like <code>ops.logout</code> becomes a named descriptor.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="phase">
+            <div class="badge">6</div>
+            <div>
+              <h3>Rewrite The Source Tree</h3>
+              <p>
+                The analyzer keeps a map from original AST nodes to descriptor
+                data. A TypeScript transform replaces only those nodes.
+              </p>
+              <ul>
+                <li><code>MainPage</code> becomes an object literal descriptor.</li>
+                <li><code>ops.logout</code> is replaced as a whole property-access expression.</li>
+                <li>Imports are removed only when every reference from that import was rewritten.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="phase">
+            <div class="badge">7</div>
+            <div>
+              <h3>Write The Artifacts</h3>
+              <p>
+                The end result is intentionally two artifacts: one structured
+                artifact for machines, and one rewritten source artifact for
+                visual inspection or later execution.
+              </p>
+              <ul>
+                <li><code>output/decls.json</code> contains declarations and lowered config.</li>
+                <li><code>output/main.wasp.rewritten.ts</code> contains descriptor-form source.</li>
+                <li>The MVP does not execute the rewritten file.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Important Invariant</h2>
+          <p>
+            The authoring path and descriptor path are deliberately different
+            layers.
+          </p>
+        </div>
+        <div class="invariant">
+          <aside class="callout">
+            <h2>No User Code During Spec Analysis</h2>
+            <p>
+              The real <code>src/MainPage.tsx</code> and
+              <code>src/operations.ts</code> files are useful to the IDE, but
+              the analyzer replaces those imports with virtual <code>any</code>
+              modules. That prevents browser-only, server-only, CSS, Prisma, or
+              generated SDK imports from leaking into spec compilation.
+            </p>
+          </aside>
+          <div class="mapping" aria-label="Import normalization">
+            <div class="map-box">
+              <h3>User Writes</h3>
+              <p><code>import MainPage from "./src/MainPage"</code></p>
+              <p>Plain relative TypeScript. This is good for editor resolution.</p>
+            </div>
+            <div class="map-arrow">-></div>
+            <div class="map-box">
+              <h3>Wasp Receives</h3>
+              <p><code>{ importDefault: "MainPage", from: "@src/MainPage" }</code></p>
+              <p>Stable descriptor metadata. This is good for Wasp's existing import model.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="footer-note">
+        Generated for the current MVP shape in <code>pipeline/analyze.ts</code>.
+        The diagram is static and can be opened directly from disk.
+      </p>
+    </main>
+  </body>
+</html>
